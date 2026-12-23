@@ -3,7 +3,6 @@ package com.rodrigomeckel.entrenos;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
-import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -16,15 +15,15 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-import java.util.ArrayList;
-
 public class MainActivity extends Activity {
 
     private static final int FILE_CHOOSER_REQUEST = 1001;
+
     private static final String HOME_URL =
             "https://rodrigomeckel.github.io/n-s-app/";
 
     private WebView webView;
+
     private ValueCallback<Uri[]> fileCallback;
 
     @Override
@@ -33,6 +32,7 @@ public class MainActivity extends Activity {
 
         getWindow().setStatusBarColor(android.graphics.Color.WHITE);
         getWindow().setNavigationBarColor(android.graphics.Color.WHITE);
+
         getWindow().getDecorView().setSystemUiVisibility(
                 android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         );
@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
+
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
@@ -52,16 +53,19 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         CookieManager.getInstance().setAcceptCookie(true);
+
         CookieManager.getInstance().setAcceptThirdPartyCookies(
                 webView, true
         );
 
         webView.setWebViewClient(new WebViewClient() {
+
             @Override
             public boolean shouldOverrideUrlLoading(
                     WebView view,
                     WebResourceRequest request
             ) {
+
                 Uri uri = request.getUrl();
 
                 String scheme = uri.getScheme() == null
@@ -72,8 +76,13 @@ public class MainActivity extends Activity {
                 }
 
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+
+                    startActivity(
+                            new Intent(Intent.ACTION_VIEW, uri)
+                    );
+
                 } catch (Exception e) {
+
                     Toast.makeText(
                             MainActivity.this,
                             "Não foi possível abrir este link.",
@@ -101,6 +110,7 @@ public class MainActivity extends Activity {
                 fileCallback = callback;
 
                 try {
+
                     Intent intent = params.createIntent();
 
                     intent.addFlags(
@@ -131,8 +141,11 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState == null) {
+
             webView.loadUrl(HOME_URL);
+
         } else {
+
             webView.restoreState(savedInstanceState);
         }
     }
@@ -143,52 +156,29 @@ public class MainActivity extends Activity {
             int resultCode,
             Intent data
     ) {
+
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode != FILE_CHOOSER_REQUEST) {
-            return;
-        }
+        if (requestCode == FILE_CHOOSER_REQUEST) {
 
-        if (fileCallback == null) {
-            return;
-        }
+            if (fileCallback != null) {
 
-        Uri[] results = null;
+                Uri[] results =
+                        WebChromeClient.FileChooserParams.parseResult(
+                                resultCode,
+                                data
+                        );
 
-        if (resultCode == Activity.RESULT_OK && data != null) {
+                fileCallback.onReceiveValue(results);
 
-            ArrayList<Uri> selectedFiles = new ArrayList<>();
-
-            ClipData clipData = data.getClipData();
-
-            if (clipData != null) {
-
-                for (int i = 0; i < clipData.getItemCount(); i++) {
-                    Uri uri = clipData.getItemAt(i).getUri();
-
-                    if (uri != null) {
-                        selectedFiles.add(uri);
-                    }
-                }
-
-            } else if (data.getData() != null) {
-
-                selectedFiles.add(data.getData());
-            }
-
-            if (!selectedFiles.isEmpty()) {
-                results = selectedFiles.toArray(
-                        new Uri[selectedFiles.size()]
-                );
+                fileCallback = null;
             }
         }
-
-        fileCallback.onReceiveValue(results);
-        fileCallback = null;
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
+
         super.onSaveInstanceState(outState);
 
         if (webView != null) {
@@ -198,9 +188,13 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+
         if (webView != null && webView.canGoBack()) {
+
             webView.goBack();
+
         } else {
+
             super.onBackPressed();
         }
     }
@@ -209,11 +203,13 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
 
         if (fileCallback != null) {
+
             fileCallback.onReceiveValue(null);
             fileCallback = null;
         }
 
         if (webView != null) {
+
             webView.destroy();
             webView = null;
         }
