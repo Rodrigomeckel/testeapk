@@ -2,7 +2,6 @@
 package com.rodrigomeckel.entrenos;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -14,6 +13,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.content.ClipData;
+
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
 
@@ -53,7 +55,6 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         CookieManager.getInstance().setAcceptCookie(true);
-
         CookieManager.getInstance().setAcceptThirdPartyCookies(
                 webView, true
         );
@@ -76,13 +77,10 @@ public class MainActivity extends Activity {
                 }
 
                 try {
-
                     startActivity(
                             new Intent(Intent.ACTION_VIEW, uri)
                     );
-
                 } catch (Exception e) {
-
                     Toast.makeText(
                             MainActivity.this,
                             "Não foi possível abrir este link.",
@@ -124,14 +122,14 @@ public class MainActivity extends Activity {
 
                     return true;
 
-                } catch (ActivityNotFoundException e) {
+                } catch (Exception e) {
 
                     fileCallback.onReceiveValue(null);
                     fileCallback = null;
 
                     Toast.makeText(
                             MainActivity.this,
-                            "Não foi possível abrir a galeria.",
+                            "Erro ao abrir a galeria.",
                             Toast.LENGTH_LONG
                     ).show();
 
@@ -141,11 +139,8 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState == null) {
-
             webView.loadUrl(HOME_URL);
-
         } else {
-
             webView.restoreState(savedInstanceState);
         }
     }
@@ -159,21 +154,47 @@ public class MainActivity extends Activity {
 
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == FILE_CHOOSER_REQUEST) {
+        if (requestCode != FILE_CHOOSER_REQUEST) {
+            return;
+        }
 
-            if (fileCallback != null) {
+        if (fileCallback == null) {
+            return;
+        }
 
-                Uri[] results =
-                        WebChromeClient.FileChooserParams.parseResult(
-                                resultCode,
-                                data
-                        );
+        Uri[] results = null;
 
-                fileCallback.onReceiveValue(results);
+        if (resultCode == Activity.RESULT_OK && data != null) {
 
-                fileCallback = null;
+            ArrayList<Uri> selectedFiles = new ArrayList<>();
+
+            ClipData clipData = data.getClipData();
+
+            if (clipData != null) {
+
+                for (int i = 0; i < clipData.getItemCount(); i++) {
+
+                    Uri uri = clipData.getItemAt(i).getUri();
+
+                    if (uri != null) {
+                        selectedFiles.add(uri);
+                    }
+                }
+
+            } else if (data.getData() != null) {
+
+                selectedFiles.add(data.getData());
+            }
+
+            if (!selectedFiles.isEmpty()) {
+                results = selectedFiles.toArray(
+                        new Uri[selectedFiles.size()]
+                );
             }
         }
+
+        fileCallback.onReceiveValue(results);
+        fileCallback = null;
     }
 
     @Override
@@ -190,11 +211,8 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
 
         if (webView != null && webView.canGoBack()) {
-
             webView.goBack();
-
         } else {
-
             super.onBackPressed();
         }
     }
@@ -203,13 +221,11 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
 
         if (fileCallback != null) {
-
             fileCallback.onReceiveValue(null);
             fileCallback = null;
         }
 
         if (webView != null) {
-
             webView.destroy();
             webView = null;
         }
